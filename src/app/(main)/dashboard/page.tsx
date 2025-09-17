@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CheckCircle, Circle, Flame, TrendingUp, Plus } from "lucide-react";
 import Link from "next/link";
@@ -8,12 +8,20 @@ import axios from "axios";
 import { useRouter } from "next/navigation";
 import { useHabitStore } from "@/store/useHabitStore";
 import { useUserStore } from "@/store/useUserStore";
+import LoadingPage from "@/app/_shared/loading";
+
+interface ICheckIns {
+  _id: string;
+  user: string;
+  habit: string;
+  date: string;
+}
 
 const Dashboard = () => {
   const router = useRouter();
   const user = useUserStore((state) => state.getUser());
-  console.log(user)
   const setHabit = useHabitStore((state) => state.setHabit);
+  const [loading, setLoading] = useState(false);
   const [habits, setHabits] = useState([
     {
       _id: "1",
@@ -41,65 +49,95 @@ const Dashboard = () => {
       time: "20:00",
       createdAt: "2025-09-08T19:30:00.000Z",
     },
-    {
-      _id: "3",
-      name: "Exercise",
-      category: "Fitness",
-      frequency: "daily",
-      streak: 5,
-      completedToday: false,
-      color: "from-orange-500 to-red-500",
-      icon: "🏃‍♂️",
-      description: "Do at least 30 minutes of physical activity.",
-      time: "18:30",
-      createdAt: "2025-09-12T17:45:00.000Z",
-    },
-    {
-      _id: "4",
-      name: "Drink 8 Glasses of Water",
-      category: "Health",
-      frequency: "daily",
-      streak: 15,
-      completedToday: true,
-      color: "from-cyan-500 to-blue-500",
-      icon: "💧",
-      description: "Stay hydrated by drinking 8 glasses of water.",
-      time: "Throughout the day",
-      createdAt: "2025-09-01T09:15:00.000Z",
-    },
   ]);
 
-  const fetchedAllHabits = async () => {
-    try {
-      const res = await axios.get(`/api/fetch-all-habits`);
-      if (res.data.success) {
-        setHabits(res.data.data);
-      }
-    } catch (error) {
-      console.log(error);
-    }
-  };
+  const [totalStreak, setTotalStreak] = useState(0);
 
   useEffect(() => {
-    fetchedAllHabits();
-  }, []);
+    const fetchHabitsAndStatus = async () => {
+      if (!user?._id) return;
+
+      setLoading(true);
+      try {
+        const habitRes = await axios.get(`/api/fetch-all-habits`);
+        if (habitRes.data.success) {
+          const fetchedHabits = habitRes.data.data;
+          setHabits(fetchedHabits);
+
+          const statusRes = await axios.get(`/api/habit-checkin/status`, {
+            params: {
+              userId: user._id,
+            },
+          });
+
+          if (statusRes.data.success) {
+            const checkInsArray = statusRes.data.data;
+            const completedHabitIds = new Set(
+              checkInsArray.map((ci: ICheckIns) => ci.habit)
+            );
+
+            setHabits((prevHabits) =>
+              prevHabits.map((habit) => ({
+                ...habit,
+                completedToday: completedHabitIds.has(habit._id),
+              }))
+            );
+          }
+
+          const streakRes = await axios.get(`/api/get-all-streak`, {
+            params: {
+              userId: user._id,
+            },
+          });
+
+          if (streakRes.data.success) {
+            console.log(streakRes.data.data);
+            const streaksArray: { habitId: string; streak: number }[] =
+              streakRes.data.data;
+
+              const allStreaksSum = streaksArray.reduce((sum, s)=> sum + s.streak, 0)
+              setTotalStreak(allStreaksSum)
+
+            const streakMap = new Map(
+              streaksArray.map((s) => [s.habitId, s.streak])
+            );
+
+            setHabits((prevHabits) =>
+              prevHabits.map((habit) => ({
+                ...habit,
+                streak: streakMap.get(habit._id) ?? 0,
+              }))
+            );
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching habits or status:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchHabitsAndStatus();
+  }, [user]);
 
   const toggleHabit = async (habitId: string) => {
-    const updatedHabits = habits.map((habit) =>
-      habit._id === habitId
-        ? {
-            ...habit,
-            completedToday: !habit.completedToday,
-            streak: !habit.completedToday
-              ? habit.streak + 1
-              : Math.max(0, habit.streak - 1),
-          }
-        : habit
+    setHabits((prevHabits) =>
+      prevHabits.map((habit) =>
+        habit._id === habitId
+          ? {
+              ...habit,
+              completedToday: !habit.completedToday,
+              streak: !habit.completedToday
+                ? habit.streak + 1
+                : Math.max(0, habit.streak - 1),
+            }
+          : habit
+      )
     );
-    setHabits(updatedHabits);
+
+    const toggledHabit = habits.find((h) => h._id === habitId);
 
     try {
-      if (!habits.find((h) => h._id === habitId)?.completedToday) {
+      if (toggledHabit && !toggledHabit.completedToday) {
         await axios.post("/api/habit-checkin/add", {
           habitId,
           userId: user?._id,
@@ -109,30 +147,40 @@ const Dashboard = () => {
         await axios.delete("/api/habit-checkin/remove", {
           data: { habitId, userId: user?._id },
         });
-
       }
     } catch (err) {
       console.error("Check-in error:", err);
+      setHabits((prevHabits) =>
+        prevHabits.map((habit) =>
+          habit._id === habitId
+            ? {
+                ...habit,
+                completedToday: toggledHabit?.completedToday ?? false,
+                streak: toggledHabit?.streak ?? 0,
+              }
+            : habit
+        )
+      );
     }
   };
 
-  const completedToday = habits.filter((habit) => habit.completedToday).length;
-  // const totalStreak = habits.reduce((sum, habit) => sum + habit.streak, 0);
+  const completedToday = useMemo(
+    () => habits.filter((habit) => habit.completedToday).length,
+    [habits]
+  );
 
   const containerVariants = {
     hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1,
-      },
-    },
+    visible: { opacity: 1, transition: { staggerChildren: 0.1 } },
   };
-
   const itemVariants = {
     hidden: { opacity: 0, y: 20 },
     visible: { opacity: 1, y: 0 },
   };
+
+  if (loading) {
+    return <LoadingPage />;
+  }
 
   return (
     <motion.div
@@ -173,7 +221,7 @@ const Dashboard = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-purple-200 text-sm">Total Streak</p>
-              {/* <p className="text-3xl font-bold text-white">{totalStreak}</p> */}
+              <p className="text-3xl font-bold text-white">{totalStreak}</p> 
             </div>
             <div className="w-12 h-12 bg-gradient-to-r from-orange-500 to-red-500 rounded-full flex items-center justify-center">
               <Flame className="w-6 h-6 text-white" />

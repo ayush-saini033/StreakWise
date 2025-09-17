@@ -3,6 +3,7 @@ import mongoose, { Schema, Document, models, model } from "mongoose";
 export type Frequency = "daily" | "weekly" | "monthly";
 
 export interface IHabit extends Document {
+  _id: mongoose.Types.ObjectId;
   user: mongoose.Types.ObjectId;
   name: string;
   description?: string;

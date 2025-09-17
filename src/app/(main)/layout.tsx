@@ -8,6 +8,7 @@ import axios from "axios";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { useHabitStore } from "@/store/useHabitStore";
+import LoadingPage from "../_shared/loading";
 
 const MainLayoutPage = ({ children }: { children: ReactNode }) => {
   const router = useRouter();
@@ -45,7 +46,7 @@ const MainLayoutPage = ({ children }: { children: ReactNode }) => {
  // eslint-disable-next-line react-hooks/exhaustive-deps
  }, [user, setUser]);
 
- if (loading) return <p>Loading...</p>;
+ if (loading) return <LoadingPage/>;
 
   return (
     <div className="flex flex-col min-h-screen">

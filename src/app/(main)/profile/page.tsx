@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import {useUser} from "@/hooks/useUser"
+import LoadingPage from "@/app/_shared/loading";
 
 const UserProfile = () => {
   const [isEditing, setIsEditing] = useState(false);
@@ -128,8 +129,6 @@ const UserProfile = () => {
   ];
 
   const handleSave = () => {
-    // Save profile changes
-    console.log(profileData)
     setIsEditing(false);
   };
 
@@ -147,6 +146,8 @@ const UserProfile = () => {
     hidden: { opacity: 0, y: 20 },
     visible: { opacity: 1, y: 0 },
   };
+
+   if (loading) return <LoadingPage />;
 
   return (
     <motion.div
