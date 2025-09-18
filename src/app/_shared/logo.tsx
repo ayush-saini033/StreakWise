@@ -15,11 +15,16 @@ const LogoHeading = () => {
 
   return (
     <h1
-      className={`text-3xl font-bold ${architectsDaughter.className} ${
-        isAuthPage ? "text-blue-700" : "text-white"
-      }`}
+      className={`text-3xl xl:text-4xl cursor-pointer transition-all duration-500 font-extrabold tracking-wide ${
+        architectsDaughter.className
+      } 
+    ${
+      isAuthPage
+        ? "bg-gradient-to-r from-blue-500 to-purple-600 text-transparent bg-clip-text"
+        : "text-white hover:text-blue-400"
+    } hover:scale-110 drop-shadow-md`}
     >
-      StreakWise
+      Streak<span className="text-blue-500">Wise</span>
     </h1>
   );
 };

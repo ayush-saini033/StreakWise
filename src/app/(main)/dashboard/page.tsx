@@ -191,10 +191,10 @@ const Dashboard = () => {
     >
       <motion.div variants={itemVariants} className="mb-8">
         <h1 className="text-3xl font-bold text-white mb-2">
-          Good morning, {user?.name?.split(" ")[0]} 👋
+          Welcome back, {user?.name?.split(" ")[0]} 👋
         </h1>
         <p className="text-purple-200">
-          Let&apos;s build some great habits today!
+          Ready to keep your streaks alive and build strong habits?
         </p>
       </motion.div>
 
@@ -221,7 +221,7 @@ const Dashboard = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-purple-200 text-sm">Total Streak</p>
-              <p className="text-3xl font-bold text-white">{totalStreak}</p> 
+              <p className="text-3xl font-bold text-white">{totalStreak}</p>
             </div>
             <div className="w-12 h-12 bg-gradient-to-r from-orange-500 to-red-500 rounded-full flex items-center justify-center">
               <Flame className="w-6 h-6 text-white" />
@@ -268,7 +268,7 @@ const Dashboard = () => {
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.9 }}
                 whileHover={{ y: -2 }}
-                className="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 cursor-pointer"
+                className="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20"
               >
                 {/* Top Section: Icon, Name, Category */}
                 <div className="flex items-center justify-between mb-4">
@@ -288,7 +288,7 @@ const Dashboard = () => {
                   <motion.div
                     whileHover={{ scale: 1.1 }}
                     whileTap={{ scale: 0.9 }}
-                    className="text-white"
+                    className="text-white cursor-pointer"
                     onClick={() => toggleHabit(habit._id)}
                   >
                     {habit.completedToday ? (

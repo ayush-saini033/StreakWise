@@ -24,8 +24,7 @@ export async function GET(req: NextRequest) {
 
     if (!habits || habits.length === 0) {
       return NextResponse.json(
-        { message: "No habits found", success: false, data: [] },
-        { status: 404 }
+        { message: "No habits found", success: true, data: [] },
       );
     }
 

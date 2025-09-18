@@ -54,7 +54,7 @@ const MainLayoutPage = ({ children }: { children: ReactNode }) => {
         user={user}
         onLogout={onLogout}
       />
-      <main className="mt-14">{children}</main>
+      <main className="mt-10">{children}</main>
     </div>
   );
 };
